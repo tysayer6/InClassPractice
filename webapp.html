@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tic-Tac-Toe</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; color: #19362b; background: radial-gradient(ellipse at 50% 0%, #fff9e7 0, #e9f1e5 46%, #b9d0bd 100%); }
+    main { width: min(100%, 440px); padding: clamp(24px, 6vw, 40px); border: 1px solid #e8dfc4; border-radius: 24px; background: rgba(255,255,250,.97); box-shadow: 0 20px 60px #18372e30; text-align: center; position: relative; overflow: hidden; }
+    h1 { margin: 0 0 8px; font-size: clamp(2rem, 8vw, 2.7rem); letter-spacing: -.06em; }
+    .intro { margin: 0 0 22px; color: #617468; }
+    #message { min-height: 28px; margin: 0 0 18px; font-weight: 700; color: #8f2e36; }
+    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(100%, 330px); margin: 0 auto 22px; }
+    .square { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid #dce5d8; border-radius: 16px; background: #edf3e9; color: #a52f3c; font-family: inherit; font-weight: 800; font-size: clamp(2.6rem, 12vw, 4rem); line-height: 1; cursor: pointer; transition: transform .12s, background .12s; }
+    .square:hover:enabled { transform: translateY(-2px); background: #e0ecdc; }
+    .square:focus-visible, button:focus-visible { outline: 3px solid #c59b3c; outline-offset: 3px; }
+    .square.o { color: #17634a; }
+    .square:disabled { cursor: default; }
+    #restart { border: 0; border-radius: 999px; padding: 12px 22px; background: #a52f3c; color: white; font-family: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    #restart:hover { background: #84222e; }
+    .back-link { display: inline-block; margin-top: 18px; color: #17634a; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .note { margin: 18px 0 0; color: #718176; font-size: .86rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tic-Tac-Toe</h1>
+    <p class="intro">You’re X. The computer is O.</p>
+    <p id="message" aria-live="polite">Pick a square to place your X.</p>
+    <div class="board" role="group" aria-label="Tic-Tac-Toe board">
+      <button class="square" data-index="0" aria-label="Top left, empty"></button>
+      <button class="square" data-index="1" aria-label="Top middle, empty"></button>
+      <button class="square" data-index="2" aria-label="Top right, empty"></button>
+      <button class="square" data-index="3" aria-label="Middle left, empty"></button>
+      <button class="square" data-index="4" aria-label="Center, empty"></button>
+      <button class="square" data-index="5" aria-label="Middle right, empty"></button>
+      <button class="square" data-index="6" aria-label="Bottom left, empty"></button>
+      <button class="square" data-index="7" aria-label="Bottom middle, empty"></button>
+      <button class="square" data-index="8" aria-label="Bottom right, empty"></button>
+    </div>
+    <button id="restart" type="button">New game</button>
+    <p class="note">Get three in a row to win.</p>
+    <a class="back-link" href="fromscratch.html">← Return to Soccer: How to Be Great</a>
+  </main>
+  <script>
+    const squares = [...document.querySelectorAll('.square')];
+    const message = document.querySelector('#message');
+    const restart = document.querySelector('#restart');
+    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    let board = Array(9).fill('');
+    let finished = false;
+
+    function winner(mark) {
+      return lines.some(([a,b,c]) => board[a] === mark && board[b] === mark && board[c] === mark);
+    }
+    function drawBoard() {
+      squares.forEach((square, i) => {
+        square.textContent = board[i];
+        square.classList.toggle('o', board[i] === 'O');
+        square.disabled = Boolean(board[i]) || finished;
+        const positions = ['Top left','Top middle','Top right','Middle left','Center','Middle right','Bottom left','Bottom middle','Bottom right'];
+        square.setAttribute('aria-label', `${positions[i]}, ${board[i] || 'empty'}`);
+      });
+    }
+    function checkEnd(mark) {
+      if (winner(mark)) {
+        finished = true;
+        message.textContent = mark === 'X' ? 'You win! Three Xs in a row!' : 'The computer wins. Try again!';
+        return true;
+      }
+      if (board.every(Boolean)) {
+        finished = true;
+        message.textContent = "It’s a draw! Play again?";
+        return true;
+      }
+      return false;
+    }
+    function computerMove() {
+      // Take a winning move, block an X win, otherwise choose an open square.
+      let choice = findMove('O') ?? findMove('X');
+      if (choice === null) {
+        const open = board.map((cell, i) => cell ? -1 : i).filter(i => i >= 0);
+        choice = open[Math.floor(Math.random() * open.length)];
+      }
+      board[choice] = 'O';
+      drawBoard();
+      if (!checkEnd('O')) message.textContent = 'Your turn. Pick a square for X.';
+    }
+    function findMove(mark) {
+      for (const i of board.map((cell, index) => cell ? -1 : index).filter(index => index >= 0)) {
+        board[i] = mark;
+        const wins = winner(mark);
+        board[i] = '';
+        if (wins) return i;
+      }
+      return null;
+    }
+    squares.forEach((square, i) => square.addEventListener('click', () => {
+      if (finished || board[i]) return;
+      board[i] = 'X';
+      drawBoard();
+      if (!checkEnd('X')) {
+        message.textContent = 'The computer is choosing a square for O…';
+        window.setTimeout(computerMove, 350);
+      }
+    }));
+    restart.addEventListener('click', () => {
+      board = Array(9).fill('');
+      finished = false;
+      message.textContent = 'Pick a square to place your X.';
+      drawBoard();
+    });
+    drawBoard();
+  </script>
+</body>
+</html>
